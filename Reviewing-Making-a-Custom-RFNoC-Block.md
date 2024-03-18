@@ -93,10 +93,32 @@ $ python3 $REPOPREFIX/host/utils/rfnoc_blocktool/rfnoc_create_verilog.py
 	-c $REPOPREFIX/rfnoc-hlstutorial/rfnoc/blocks/hlsgainblock.yml
 	-d $REPOPREFIX/rfnoc-hlstutorial/rfnoc/fpga/rfnoc_block_hlsgainblock
 ```
-where 
+where -c is the configuration file and -d is the destination directory.
 
 ## Changes to Block Implementation
+The tool will **remove the User Registers section all together** in rfnoc_block_hlsgainblock.v, and change the m_ctrlport_resp_ack and the m_ctrlport_resp_data from registers to wire types. Its possible the intent behind this removal is because a user running the tool is assumed to be doing a design that handles the resp_ack and resp_data wires appropriately.
 
+Compare before the tool:
+```sh
+  // CtrlPort Master
+  wire               m_ctrlport_req_wr;
+  wire               m_ctrlport_req_rd;
+  wire [19:0]        m_ctrlport_req_addr;
+  wire [31:0]        m_ctrlport_req_data;
+  reg                m_ctrlport_resp_ack;
+  reg  [31:0]        m_ctrlport_resp_data;
+```
+To after the tool is run:
+```sh
+  // CtrlPort Master
+  wire               m_ctrlport_req_wr;
+  wire               m_ctrlport_req_rd;
+  wire [19:0]        m_ctrlport_req_addr;
+  wire [31:0]        m_ctrlport_req_data;
+  wire               m_ctrlport_resp_ack;
+  wire [31:0]        m_ctrlport_resp_data;
+```
+The change to wire for these signals means that a user would not be able to use the non-blocking assignment operator ("<=") in verilog, which is used in the gain example when implementing a register. If this is not the desired behavior, it is trival to change the two signals back to registers.
 
 ## Changes to Testbench
 
