@@ -123,7 +123,9 @@ The change to wire for these signals means that a user would not be able to use 
 ## Changes to Testbench
 The changes to the testbench are similar, where the tool removes the "Verify user register" and modifies the "Test passing through samples" test cases. Again, the intent behind this seems to be that if a user is running the tool, the generic test cases may not be sufficient or need to be rewritten anyway.
 
-# 
+# Running Testbenches
+
+# Building the FPGA Image
 
 # References
 <a id="1">[1]</a>
