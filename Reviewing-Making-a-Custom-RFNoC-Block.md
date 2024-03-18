@@ -126,3 +126,11 @@ The changes to the testbench are similar, where the tool removes the "Verify use
 # 
 
 # References
+<a id="1">[1]</a>
+Getting Started with RFNoC in UHD 4.0, Ettus Research AN-400 (https://kb.ettus.com/Getting_Started_with_RFNoC_in_UHD_4.0)
+
+<a id="2">[2]</a>
+RFNoC 4 Migration Guide, Ettus Research (https://kb.ettus.com/RFNoC_4_Migration_Guide)
+
+<a id="3">[3]</a>
+RF Network-on-Chip Specification v1.0.1, Ettus Research 2021 (https://files.ettus.com/app_notes/RFNoC_Specification.pdf)
