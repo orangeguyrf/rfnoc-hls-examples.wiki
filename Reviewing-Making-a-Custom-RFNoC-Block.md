@@ -83,7 +83,7 @@ The fpga directory contains all of the verilog files needed for design. These ar
 The icores directory contains additional YAML files that describe the blocks on the FPGA image (covered in 4.3 of [RFNoC Spec](#3)). If there were multiple custom blocks in the module, they would be added to the YAML file. If we inspect the YAML file, We can see that the hlsgainblock0 has been inserted into the FPGA image description file. If the FPGA image was generated now, the hlsgainblock0 would act as a simple boilerplate passthrough.
 
 # Using rfnoc_create_verilog.py Tool
-RFNoC provides a python script, ‘rfnoc_create_verilog.py’, that can be used to overwrite the verilog and testbench when the block.yml file is edited. The Ettus information describes using this tool in its section on [Generating Your Block Using the ModTool](#1). It is important to note that the tool verilog and testbench generation is not identical to the rfnocmodtool file generation. When using rfnocmodtool and adding a block for the first time, an example user register is generated in the block and testbench files. The create_verilog tool removes these sections.
+RFNoC provides a python script, ‘rfnoc_create_verilog.py’, that can be used to overwrite the verilog and testbench when the block.yml file is edited. The Ettus information describes using this tool in its section on [Generating Your Block Using the ModTool](#1). It is important to note that the tool verilog and testbench generation is not identical to the rfnocmodtool file generation. When using rfnocmodtool and adding a block for the first time, an example user register is generated in the block and testbench files. The create_verilog tool removes these sections, and we could not find any documentation about this, so we record the behavior here.
 
 The tool is realistically run at the beginning of a design, such as adding an additional input/output channel to the block description YAML. Because of the overwriting behavior, a user should ensure their existing files are backed up to a separate folder.
 
@@ -118,10 +118,10 @@ To after the tool is run:
   wire               m_ctrlport_resp_ack;
   wire [31:0]        m_ctrlport_resp_data;
 ```
-The change to wire for these signals means that a user would not be able to use the non-blocking assignment operator ("<=") in verilog, which is used in the gain example when implementing a register. If this is not the desired behavior, it is trival to change the two signals back to registers.
+The change to wire for these signals means that a user would not be able to use the non-blocking assignment operator ("<=") in verilog, which is used in the gain example when implementing a register. If this is not the desired behavior, it is trivial to change the two signals back to registers.
 
 ## Changes to Testbench
-
+The changes to the testbench are similar, where the tool removes the "Verify user register" and modifies the "Test passing through samples" test cases. Again, the intent behind this seems to be that if a user is running the tool, the generic test cases may not be sufficient or need to be rewritten anyway.
 
 # 
 
