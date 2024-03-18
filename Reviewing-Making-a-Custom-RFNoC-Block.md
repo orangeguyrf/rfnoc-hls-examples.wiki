@@ -96,7 +96,7 @@ $ python3 $REPOPREFIX/host/utils/rfnoc_blocktool/rfnoc_create_verilog.py
 where -c is the configuration file and -d is the destination directory.
 
 ## Changes to Block Implementation
-The tool will **remove the User Registers section all together** in rfnoc_block_hlsgainblock.v, and change the m_ctrlport_resp_ack and the m_ctrlport_resp_data from registers to wire types. Its possible the intent behind this removal is because a user running the tool is assumed to be doing a design that handles the resp_ack and resp_data wires appropriately.
+The tool will **remove the User Registers section all together** *in rfnoc_block_hlsgainblock.v*, and change the *m_ctrlport_resp_ack* and the *m_ctrlport_resp_data* from registers to wire types. Its possible the intent behind this removal is because a user running the tool is assumed to be doing a design that handles the resp_ack and resp_data wires appropriately.
 
 Compare before the tool:
 ```sh
