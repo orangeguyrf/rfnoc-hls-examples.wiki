@@ -143,7 +143,10 @@ To use the CtrlPort interface with an HLS module, we need to be able to complete
 2. Augment an HLS handshake (for example ap_hs) using the RFNoC block implementation. This can be done, but sometimes has unexpected results
 3. Design a custom interface in the HLS source using a structure
 
-The simplest way is option (1), and that is the preferred way of this Wiki. The handshake example provided when a new block is generated with rfnocmodtool. when using option (1), the HLS module will simply use whatever value is stored in the connected user register, without additional transactions. Since this method aligns with the intent of only using boiler plate verilog in a RFNoC-HLS block, we do not explore the other options.
+The simplest way is option (1), and that is the preferred way of this Wiki. The handshake is provided when a new block is generated with rfnocmodtool. When using option (1), the HLS module will simply use whatever value is stored in the connected user register, without additional transactions. Since this method aligns with the intent of only using boiler plate verilog in a RFNoC-HLS block, we do not explore the other options. The handshake boiler plate with a filler HLS module is shown below:
+```verilog
+ADD EXAMPLE
+```
 
 # Programming Rules for RFNoC-HLS Integration
 
