@@ -107,7 +107,7 @@ RFNOC_OOT_SRCS += $(HLS_SRCS)
 ```
 The path in the *HLS_DIR* assignment includes only the name of the project (in this case *gain-hls*). Otherwise, these additional lines can be added for any RFNoC-HLS project derived from this Wiki.
 
-# Deriving HLS Requirements from RFNoC Spec
+# Deriving HLS Requirements from the RFNoC Spec
 
 # Rules for RFNoC-HLS Integration
 
