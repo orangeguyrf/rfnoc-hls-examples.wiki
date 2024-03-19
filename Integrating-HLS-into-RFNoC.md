@@ -66,7 +66,7 @@ The Makefile.srcs in question is in the rfnoc block fpga directory:
 ~/rfdev/rfnoc-hlstutorial/rfnoc/fpga/rfnoc_block_hlsgainblock/Makefile.srcs
 ```
 Before the edit, the make file simply contains adding the rfnoc block and noc shell verilog sources:
-```sh
+```make
 #
 # Copyright 2024 Ettus Research, a National Instruments Brand
 #
@@ -92,7 +92,7 @@ noc_shell_hlsgainblock.v \
 )
 ```
 Add the additional lines shown below:
-```sh
+```make
 RFNOC_OOT_SRCS += $(addprefix $(dir $(abspath $(lastword $(MAKEFILE_LIST)))), \
 rfnoc_block_hlsgainblock.v \
 noc_shell_hlsgainblock.v \
