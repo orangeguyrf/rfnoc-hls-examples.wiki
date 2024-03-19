@@ -135,8 +135,15 @@ Section 2.3.2 of the RFNoC Spec covers the Control-Plane, which offers two lower
 A user can choose which interface is available through the block description YAML file.
 
 ### Control Port Interface
-The CtrlPort interface is utilized in the gain example, and provide single 32 bit register read/write transactions. Transactions are only completed if the proper handshake is provided, and take a minimum of two clock cycles before being available. The clock in this case is the ctrlport_clk, not the data-plane clock or ce_clk. An example of the read and write transaction is show below, taken from the RFNoC Spec:
-![Uploading rfnoc_ctrlport_trans.png…]()
+The CtrlPort interface is utilized in the gain example, and provides single 32 bit register read/write transactions. Transactions are only completed if the proper handshake is provided, and take a minimum of two clock cycles before being available. The clock in this case is the ctrlport_clk, not the data-plane clock or ce_clk. An example of the read and write transaction is show below, taken from the RFNoC Spec:
+![rfnoc_ctrlport_trans](https://github.com/orangeguyrf/rfnoc-hls-examples/assets/163706579/da758ca2-2bfd-44c1-ac66-886380c7ff9a)
+
+To use the CtrlPort interface with an HLS module, we need to be able to complete the handshake. There are three ways of doing this:
+1. Complete the handshake in the RFNoC block implementation, and connect the user register to the HLS module
+2. Augment an HLS handshake (for example ap_hs) using the RFNoC block implementation. This can be done, but sometimes has unexpected results
+3. Design a custom interface in the HLS source using a structure
+
+The simplest way is option (1), and that is the preferred way of this Wiki. The handshake example provided when a new block is generated with rfnocmodtool. when using option (1), the HLS module will simply use whatever value is stored in the connected user register, without additional transactions. Since this method aligns with the intent of only using boiler plate verilog in a RFNoC-HLS block, we do not explore the other options.
 
 # Programming Rules for RFNoC-HLS Integration
 
