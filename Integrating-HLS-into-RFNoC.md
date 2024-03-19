@@ -108,14 +108,22 @@ RFNOC_OOT_SRCS += $(HLS_SRCS)
 The path in the *HLS_DIR* assignment includes only the name of the project (in this case *gain-hls*). Otherwise, these additional lines can be added for any RFNoC-HLS project derived from this Wiki.
 
 # Deriving HLS Requirements from the RFNoC Spec
+Note that in this section AXI-Stream, AXIS, and axis are used interchangeably.
 The goal of the HLS block is to remove as much user logic verilog from the block implementation. We can use the [AXI-Stream](#3) interface used by RFNoC to pass incoming data directly into the HLS module. The HLS module, as the consumer in this case, needs to provide a correct "handshake" that is derived from the [RFNoC Spec](#2).
 
-## Requirements for AXI-Stream Interface
+## Requirements for RFNoC Data-Plane (AXI-Stream Interface)
+Section 2.3.3 of the RFNoC Spec covers the low level AXIS-CHDR interface, the AXIS-DATA interface, and the AXI-CONTEXT interface. Note that the interface here means the interface RFNoC provides, which includes the basic AXIS interface and additional optional signals. We focus only on the AXIS interface for simplicity. 
+
+### AXIS-DATA Interface
+The AXIS-DATA interface provided by RFNoC provides the following signals:
+* axis_data_clk
+* axis_data_rst
+* s_<name>_payload_<signal>
+* m_<name>_payload_<signal>
 
 
-The HLS implementation needs to integrated with the AXI-Stream (axis) interface that RFNoC uses. The axis interface must have the following signals for data input and outputs:
 
-# Rules for RFNoC-HLS Integration
+# Programming Rules for RFNoC-HLS Integration
 
 # References
 <a id="1">[1]</a>
