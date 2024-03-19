@@ -108,7 +108,10 @@ RFNOC_OOT_SRCS += $(HLS_SRCS)
 The path in the *HLS_DIR* assignment includes only the name of the project (in this case *gain-hls*). Otherwise, these additional lines can be added for any RFNoC-HLS project derived from this Wiki.
 
 # Deriving HLS Requirements from the RFNoC Spec
-The [RFNoC Spec ](#2)
+The goal of the HLS block is to remove as much user logic verilog from the block implementation. We can use the [AXI-Stream](#3) interface used by RFNoC to pass incoming data directly into the HLS module. The HLS module, as the consumer in this case, needs to provide a correct "handshake" that is derived from the [RFNoC Spec](#2).
+
+## Requirements for AXI-Stream Interface
+
 
 The HLS implementation needs to integrated with the AXI-Stream (axis) interface that RFNoC uses. The axis interface must have the following signals for data input and outputs:
 
@@ -121,6 +124,8 @@ Add hls introductory examples repo
 <a id="2">[2]</a>
 RF Network-on-Chip Specification v1.0.1, Ettus Research, (https://files.ettus.com/app_notes/RFNoC_Specification.pdf)
 
+<a id="2">[2]</a>
+AMBA AXI-Stream Protocol Specification v1.0, arm 2010, (https://developer.arm.com/documentation/ihi0051/latest/)
 
 # Appendix A: USRP Devices
 Note: if a device is not recognized, ensure it is installed during the Vivado ML Enterprise License installation.
