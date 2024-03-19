@@ -112,14 +112,24 @@ Note that in this section AXI-Stream, AXIS, and axis are used interchangeably.
 The goal of the HLS block is to remove as much user logic verilog from the block implementation. We can use the [AXI-Stream](#3) interface used by RFNoC to pass incoming data directly into the HLS module. The HLS module, as the consumer in this case, needs to provide a correct "handshake" that is derived from the [RFNoC Spec](#2).
 
 ## Requirements for RFNoC Data-Plane (AXI-Stream Interface)
-Section 2.3.3 of the RFNoC Spec covers the low level AXIS-CHDR interface, the AXIS-DATA interface, and the AXI-CONTEXT interface. Note that the interface here means the interface RFNoC provides, which includes the basic AXIS interface and additional optional signals. We focus only on the AXIS interface for simplicity. 
+Section 2.3.3 of the RFNoC Spec covers the low level AXIS-CHDR interface, the AXIS-DATA interface, and the AXI-PAYLOAD interface. Note that the interface here means the interface RFNoC provides, which includes the basic AXIS interface and additional optional signals. We focus only on the AXIS interface for simplicity. 
 
-### AXIS-DATA Interface
-The AXIS-DATA interface provided by RFNoC provides the following signals:
-* axis_data_clk
-* axis_data_rst
-* s_<name>_payload_<signal>
-* m_<name>_payload_<signal>
+### AXIS-PAYLOAD Interface
+The AXIS-PAYLOAD interface provided by RFNoC provides the following signals:
+* axis_payload_clk
+* axis_payload_rst
+* s_&lt;name&gt;\_payload\_&lt;signal&gt;
+* m_&lt;name&gt;\_payload\_&lt;signal&gt;
+
+Where *name* is an input or output that is generated from the block description YAML file, and *signal* is the associated signal from the AXIS interface. The required signals for the AXIS-PAYLOAD handshake and data transfer into and out of the HLS block are the same as the basic AXIS signals:
+* TDATA (producer -> consumer)
+* TLAST (producer -> consumer)
+* TVALID (producer -> consumer)
+* TREADY (consumer -> producer)
+
+The interface is simple, the consumer block raises TREADY when it is ready to process data. The producer block writes TDATA to a register and raises TVALID. When TVALID and TREADY are both logic HIGH, TDATA is transfered to the consumer. On the final transfer, the producer must raise TLAST:
+![Screenshot from 2024-03-18 21-53-25](https://github.com/orangeguyrf/rfnoc-hls-examples/assets/163706579/e9290e19-7b82-4f2c-bf77-a01a0103887e)
+
 
 
 
