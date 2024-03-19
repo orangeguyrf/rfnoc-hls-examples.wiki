@@ -115,6 +115,12 @@ The HLS implementation needs to integrated with the AXI-Stream (axis) interface 
 # Rules for RFNoC-HLS Integration
 
 # References
+<a id="1">[1]</a>
+Add hls introductory examples repo
+
+<a id="2">[2]</a>
+RF Network-on-Chip Specification v1.0.1, Ettus Research, (https://files.ettus.com/app_notes/RFNoC_Specification.pdf)
+
 
 # Appendix A: USRP Devices
 Note: if a device is not recognized, ensure it is installed during the Vivado ML Enterprise License installation.
