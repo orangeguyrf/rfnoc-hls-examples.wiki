@@ -20,7 +20,7 @@ Using the Vitis HLS GUI, a project can be started in the hls-srcs directory. We 
 In this project, we use the X310 Device, so we choose the kintex-7 xc7k410tffg900-2 device in the search bar. See appendix A for a list of the devices in the USRP products.
 
 ## Adding Source and Testbench Files
-When the project is open in the Vitis HLS GUI, new sources and testbench files can be added by right clicking their respective folders in the explorer panel. We generate the source and testbench in the *hls-srcs/<project>/* directory, outside the projects *solution1* directory. This is so the solution and its settings could be reinitialized if desired, without losing the files. This follows the convention of [other HLS tutorial projects](#10).
+When the project is open in the Vitis HLS GUI, new sources and testbench files can be added by right clicking their respective folders in the explorer panel. We generate the source and testbench in the *hls-srcs/<project>/* directory, outside the projects *solution1* directory. This is so the solution and its settings could be reinitialized if desired, without losing the files. This follows the convention of [other HLS tutorial projects](#1).
 
 ## Writing a TCL Script to Synthesize the Project
 Once a project is setup, the HLS workflow follows a familiar pattern:
@@ -29,7 +29,7 @@ Once a project is setup, the HLS workflow follows a familiar pattern:
 3. Run C Synthesis
 4. Optional - run cosimulation
 
-Steps 2-4 are can be done with the Vitis HLS GUI, but they can also be done using a TCL script, so a user could move repetitive steps out of the Vitis HLS GUI if desired. An example TCL script for this project is derived from similarly from [convention](#10), and stored in the hls-srcs directory as *run_hls.tcl*:
+Steps 2-4 are can be done with the Vitis HLS GUI, but they can also be done using a TCL script, so a user could move repetitive steps out of the Vitis HLS GUI if desired. An example TCL script for this project is derived from similarly from [convention](#1), and stored in the hls-srcs directory as *run_hls.tcl*:
 ```tcl
 open_project -reset gain-hls
 
@@ -108,6 +108,9 @@ RFNOC_OOT_SRCS += $(HLS_SRCS)
 The path in the *HLS_DIR* assignment includes only the name of the project (in this case *gain-hls*). Otherwise, these additional lines can be added for any RFNoC-HLS project derived from this Wiki.
 
 # Deriving HLS Requirements from the RFNoC Spec
+The [RFNoC Spec ](#2)
+
+The HLS implementation needs to integrated with the AXI-Stream (axis) interface that RFNoC uses. The axis interface must have the following signals for data input and outputs:
 
 # Rules for RFNoC-HLS Integration
 
