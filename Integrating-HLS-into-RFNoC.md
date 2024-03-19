@@ -112,7 +112,7 @@ Note that in this section AXI-Stream, AXIS, and axis are used interchangeably.
 The goal of the HLS block is to remove as much user logic verilog from the block implementation. We can use the [AXI-Stream](#3) interface used by RFNoC to pass incoming data directly into the HLS module. The HLS module, as the consumer in this case, needs to provide a correct "handshake" that is derived from the [RFNoC Spec](#2).
 
 ## Requirements for RFNoC Data-Plane (AXI-Stream Interface)
-Section 2.3.3 of the RFNoC Spec covers the low level AXIS-CHDR interface, the AXIS-DATA interface, and the AXI-PAYLOAD interface. Note that the interface here means the interface RFNoC provides, which includes the basic AXIS interface and additional optional signals. We focus only on the AXIS interface for simplicity. 
+Section 2.3.3 of the RFNoC Spec covers the low level AXIS-CHDR interface, the AXIS-DATA interface, and the AXIS-PAYLOAD interface. Note that the interface here means the interface RFNoC provides, which includes the basic AXIS interface and additional optional signals. We focus only on the AXIS interface for simplicity. 
 
 ### AXIS-PAYLOAD Interface
 The AXIS-PAYLOAD interface provided by RFNoC provides the following signals:
@@ -130,8 +130,13 @@ Where *name* is an input or output that is generated from the block description 
 The interface is simple, the consumer block raises TREADY when it is ready to process data. The producer block writes TDATA to a register and raises TVALID. When TVALID and TREADY are both logic HIGH, TDATA is transfered to the consumer. On the final transfer, the producer must raise TLAST:
 ![Screenshot from 2024-03-18 21-53-25](https://github.com/orangeguyrf/rfnoc-hls-examples/assets/163706579/e9290e19-7b82-4f2c-bf77-a01a0103887e)
 
-#
+## Requirements for RFNoC Control Plane
+Section 2.3.2 of the RFNoC Spec covers the Control-Plane, which offers two lower throughput interfaces for controlling logic in a block: the AXIS-Ctrl and CtrlPort interfaces. The AXIS-Ctrl uses the AXIS interface to provide the control packet to the user, and it is up to the user to properly decode the packet and use the data appropriately. The CtrlPort interface provides a simpler interface by having the NoC shell handle the AXIS-Ctrl packet, and expose the resulting data through a handshake.
+A user can choose which interface is available through the block description YAML file.
 
+### Control Port Interface
+The CtrlPort interface is utilized in the gain example, and provide single 32 bit register read/write transactions. Transactions are only completed if the proper handshake is provided, and take a minimum of two clock cycles before being available. The clock in this case is the ctrlport_clk, not the data-plane clock or ce_clk. An example of the read and write transaction is show below, taken from the RFNoC Spec:
+![Uploading rfnoc_ctrlport_trans.png…]()
 
 # Programming Rules for RFNoC-HLS Integration
 
