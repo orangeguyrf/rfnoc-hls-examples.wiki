@@ -149,6 +149,92 @@ ADD EXAMPLE
 ```
 
 # Programming Rules for RFNoC-HLS Integration
+In this section, we present common programming rules for getting started with RFNoC-HLS. These rules cover connecting an HLS module to and RFNoC block and getting desired behavior, as well as using data types for IQ. At the end, we present a case study that shows some of these rules in the addsub RFNoC block.
+
+## Use hls::stream<> for IQ Data
+The hls::stream<> template needs to be used whenever using AXI-Stream interfaces (the interface for the RFNoC Data-Plane). hls::stream<> can be thought of as a transport packet that wraps the desired data type. The stream comes with functions to read and write (with optional non-blocking versions). When reading from the stream, the specified data type is read and should be put into a temporary variable of the stream type. The writing operation is similar:
+```cpp
+hls::stream<uint8_t> &stream_packet_in;
+hls::stream<uint8_t> &stream_packet_out;
+uint8_t example_int; // type matches type in packet
+
+stream_packet_in.read(example_int); //Read from input stream
+
+stream_packet_out.write(example_int); //write to output stream
+```
+[Xilinx documentation](#3) notes that when streams are passed into and out of functions, they must be passed by reference:
+```cpp
+void stream_function (
+      hls::stream<uint8_t> &strm_out,
+      hls::stream<uint8_t> &strm_in,
+     uint16_t strm_len //scalar term is not a stream!
+    )
+```
+
+## Compiler Directives for RFNoC
+Anytime an hls::stream<> type is declared *on the top level function interface*, a compiler directive is needed. If it is not used, Vitis HLS compiler will throw an error:
+```cpp
+#pragma HLS INTERFACE mode=axis port = strm_in
+#pragma HLS INTERFACE mode=axis port = strm_out
+```
+The HLS compiler will automatically infer if a port is an input or output (producer or consumer) based on the logic in the C++ code. A stream that is written to will be an output, and a stream that is read from will be an input.
+
+Additionally, Vitis HLS default behavior is to synthesis the module with *block control ports* that provide *continue* and *ready* signals. The defualt behavior of an RFNoC block is to not provide these control signals, to the HLS module should not have them:
+```cpp
+#pragma HLS INTERFACE ap_ctrl_none port=return
+```
+A user should familiarize themselves with HLS optimization directives including PIPELINE, DATAFLOW, and UNROLL, to name a few. These are purely related to HLS programming, and are covered in the [Xilinx documentation](#4).
+
+## Data Types for RFNoC 
+The [RFNoC Spec](#2) section 4.2.2 covers the available data types for the Data-Plane interface. The default is *sc16*: complex int16, representing IQ samples. We need to ensure that the samples make their way to the HLS module algorithm correctly, and are sent out correctly. Fortunately a combination of C++ standard library and Vitis HLS libraries provides user friendly methods for this. 
+
+First, we cover using only standard library types, which is straight forward. We use a typedef keyword to define what data is in a 32-bit AXIS transaction:
+```cpp
+#include "hls_stream.h"
+#include <complex>
+
+typedef std::complex<short int> axis_data;
+typedef hls::axis<axis_data, 0, 0, 0> axis_cplx;
+```
+The complex<short int> perfectly represents the data on the AXIS interface. Standard arithmetic operations can be done on this data. However, there is a downside to only using the standard library: arthimetic operations use the wrap arround overflow method. Consider a 16-bit signed integer of 31000. If we multiply this by 2, we would expect that the 16-bits would be saturated to 32767. However using the standard library like above, the result would *wrap arround* and produce XXX FILL LATER.
+
+Using the Vitis HLS libraries gives us more explicit control over integer overflow behavior. Consider the above implemented with the *ap_fixed* type:
+```cpp
+#include <ap_axi_sdata.h>
+#include <hls_stream.h>
+#include <complex>
+#include <ap_fixed.h>
+
+/*
+define int16 type as a 16 bit ap_fixed:
+	*all 16 bits above decimal point
+	*Round to zero quantization mode (doesnot matter for integer)
+	*Saturation for overflow mode
+*/
+typedef ap_fixed<16,16,AP_RND_ZERO,AP_SAT> int16;
+typedef std::complex<int16> sc16;
+typedef hls::axis<sc16,0,0,0> axis_packet;
+```
+
+Using ap_fixed, we can define a new type of int16 that has all bits set to above the decimal place (an integer), and it saturated in during integer overflow. This type is convienient, because ap_fixed types can be used in arithmetic regardless of the number of bits right of the decimal place. For example, an operation like below is perfectly legal:
+```cpp
+typedef ap_fixed<16,16,AP_RND_ZERO,AP_SAT> int16;
+typedef ap_fixed<10, 5> fixed_decimal;
+
+void main(...){
+   int16 myInt = 10;
+   fixed_decimal myDecimal = 7.128;
+
+   int16 result = myInt * myDecimal;
+}
+```
+Xilinx covers many examples of using the ap_fixed type, and it has many benefits for operating on data.
+
+## Propagating LAST, KEEP, and VALID Signals
+In the derived requirements we have given ourselves, we stated that we must provide the proper AXIS handshake. The handshake is shown below:
+![Screenshot from 2024-03-18 21-53-25](https://github.com/orangeguyrf/rfnoc-hls-examples/assets/163706579/e9290e19-7b82-4f2c-bf77-a01a0103887e)
+
+
 
 # References
 <a id="1">[1]</a>
