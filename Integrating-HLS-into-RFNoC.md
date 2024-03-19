@@ -59,12 +59,53 @@ Using this script, minor edits needed for C compilation and C synthesis can use 
 $ vitis -f run_hls.tcl
 ```
 
+# Adding HLS Output to RFNoC Makefile Sources
+When running HLS csynth, a minor in C++ source code can result in a new verilog file being generated, or a previous file being deleted. We do not want to add and remove files constantly to the RFNoC makefile.srcs, so we present a minor edit that can be added at the beginning of a block design. Note that if the rfnoc_create_verilog.py tool is used, these edits will need to be redone.
+The Makefile.srcs in question is in the rfnoc block fpga directory: 
+```sh
+~/rfdev/rfnoc-hlstutorial/rfnoc/fpga/rfnoc_block_hlsgainblock/Makefile.srcs
+```
+Before the edit, the make file simply contains adding the rfnoc block and noc shell verilog sources:
+```sh
+#
+# Copyright 2024 Ettus Research, a National Instruments Brand
+#
+# SPDX-License-Identifier: LGPL-3.0-or-later
+#
 
+##################################################
+# RFNoC Block Sources
+##################################################
+# Here, list all the files that are necessary to synthesize this block. Don't
+# include testbenches!
+# Make sure that the source files are nicely detectable by a regex. Best to put
+# one on each line.
+# The first argument to addprefix is the current path to this Makefile, so the
+# path list is always absolute, regardless of from where we're including or
+# calling this file. RFNOC_OOT_SRCS needs to be a simply expanded variable
+# (not a recursively expanded variable), and we take care of that in the build
+# infrastructure.
 
+RFNOC_OOT_SRCS += $(addprefix $(dir $(abspath $(lastword $(MAKEFILE_LIST)))), \
+rfnoc_block_hlsgainblock.v \
+noc_shell_hlsgainblock.v \
+)
+```
+Add the additional lines shown below:
+```sh
+RFNOC_OOT_SRCS += $(addprefix $(dir $(abspath $(lastword $(MAKEFILE_LIST)))), \
+rfnoc_block_hlsgainblock.v \
+noc_shell_hlsgainblock.v \
+)
 
+# get absolute path of This MakeFile and find all HLS sources
+HLS_DIR := $(addprefix $(dir $(abspath $(lastword $(MAKEFILE_LIST)))), hls-srcs/gain-hls/solution1/syn/verilog)
+HLS_SRCS := $(shell find $(HLS_DIR) -name '*.v*')
 
-
-# Adding HLS to the Makefile Sources
+# add HLS sources from above
+RFNOC_OOT_SRCS += $(HLS_SRCS) 
+```
+The path in the *HLS_DIR* assignment includes only the name of the project (in this case *gain-hls*). Otherwise, these additional lines can be added for any RFNoC-HLS project derived from this Wiki.
 
 # Deriving HLS Requirements from RFNoC Spec
 
