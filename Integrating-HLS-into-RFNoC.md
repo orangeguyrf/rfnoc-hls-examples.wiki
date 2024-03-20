@@ -230,11 +230,119 @@ void main(...){
 ```
 Xilinx covers many examples of using the ap_fixed type, and it has many benefits for operating on data.
 
-## Propagating LAST, KEEP, and VALID Signals
+## Propagating LAST, READY, and VALID Signals
 In the derived requirements we have given ourselves, we stated that we must provide the proper AXIS handshake. The handshake is shown below:
 ![Screenshot from 2024-03-18 21-53-25](https://github.com/orangeguyrf/rfnoc-hls-examples/assets/163706579/e9290e19-7b82-4f2c-bf77-a01a0103887e)
+The IQ values in this Wiki are delivered over the AXIS-PAYLOAD interface, and it needs to be handled accordingly. There are a plethora of AXIS examples in provided by Xilinx, and the cannonical form of using an AXIS stream handles the correct propagation of signals:
+```cpp
+typedef ap_fixed<16,16,AP_RND_ZERO,AP_SAT> int16;
+typedef std::complex<int16> sc16;
+typedef hls::axis<sc16,0,0,0> axis_packet;
+void apply_gain(hls::stream<axis_packet>& inStream,
+				hls::stream<axis_packet>& outStream)
+{
+	static int16 gain = 2;
 
+	// declare temp inputs and read to them
+	axis_packet in_temp;
+	
+	//canonical axis while loop
+	do{
+	inStream.read(in_temp);
 
+	// declare output temp and perform multiplication
+	axis_packet out_temp;
+	out_temp.data = in_temp.data*gain;
+	out_temp.last = in_temp.last;
+
+	// write result to output streams
+	outStream.write(out_temp);
+	} while(!in_temp.last);
+}
+```
+The above *do-while* loop can also be represented as a *while* loop, as long as the boolean condition remains *!in_stream.last*. For integration with RFNoC, we copy the LAST signal from the *in_temp* packet to the *out_temp* packet. This ensures that the final sample of the input, where LAST is raised, corresponds to the final sample of the output. The VALID and READY signals are automatically raised according to the behavior of the block inferred from the HLS compiler. There is no interaction at the C++ level for these signals. Notice also that we use *temporary* variables of the type in the hls::stream type. More on using AXIS data is covered in [Xilinx examples](#10).
+
+## Registers on the HLS Module Interface
+As stated in the requirements covering the CtrlPort interface, we need to be able to pass user register values to the HLS module. In Vitis HLS, a scalar on the top level function is synthesized to be an input/output/inout register, depending on the logic how the scalar is used. Consider an HLS module that applies gain to a stream of data using a value provided from *outside* the HLS module:
+```cpp
+void gain_hls(hls::stream<axis_packet>& inStream,
+                          hls::stream<axis_packet>& outStream,
+                          int16 gain
+                          )
+{
+        #pragma HLS STABLE variable=gain
+        #pragma HLS INTERFACE mode=ap_none port=gain
+
+        // remove ap control ports since we only want axis ports
+        #pragma HLS INTERFACE ap_ctrl_none port=return
+
+        // set all ports to axis
+        #pragma HLS INTERFACE mode=axis port = inStream
+        #pragma HLS INTERFACE mode=axis port = outStream
+
+        apply_gain(inStream, outStream, gain);
+}
+```
+The above will synthesize to have the gain as an input (assume we only use it to in multiplation operation, and never write a new value in the C++). The gain input will also have no handshake associated with is (INTERFACE mode=ap_none). Armed with this, we can instantiate this module in an RFNoC Block using the generic user register read/write operation:
+
+```verilog
+  localparam REG_USER_ADDR    = 5'h10; // Address for example user register
+  localparam REG_USER_DEFAULT = 0; // Default value for user register
+
+  reg [31:0] reg_user = REG_USER_DEFAULT;
+
+  always @(posedge ctrlport_clk) begin
+    if (ctrlport_rst) begin
+      reg_user = REG_USER_DEFAULT;
+    end else begin
+      // Default assignment
+      m_ctrlport_resp_ack <= 0;
+
+      // Read user register
+      if (m_ctrlport_req_rd) begin // Read request
+        case (m_ctrlport_req_addr)
+          REG_USER_ADDR: begin
+            m_ctrlport_resp_ack  <= 1;
+            m_ctrlport_resp_data <= reg_user;
+          end
+        endcase
+      end
+
+      // Write user register
+      if (m_ctrlport_req_wr) begin // Write requst
+        case (m_ctrlport_req_addr)
+          REG_USER_ADDR: begin
+            m_ctrlport_resp_ack <= 1;
+            reg_user            <= m_ctrlport_req_data[31:0];
+          end
+        endcase
+      end
+    end
+  end
+
+  gain_hls inst_gain_hls (
+        .ap_clk                         (axis_data_clk),
+        .ap_rst_n                       (~axis_data_rst),
+        
+        .inStream_TDATA                 (m_in_payload_tdata),
+        .inStream_TVALID        	   (m_in_payload_tvalid),
+        .inStream_TREADY        	   (m_in_payload_tready),
+        .inStream_TLAST                 (m_in_payload_tlast),
+        .inStream_TKEEP                 (m_in_payload_tkeep),
+        
+        .outStream_TDATA                (s_out_payload_tdata),
+        .outStream_TVALID       	   (s_out_payload_tvalid),
+        .outStream_TREADY       	   (s_out_payload_tready),
+        .outStream_TLAST                (s_out_payload_tlast),
+        .outStream_TKEEP                (s_out_payload_tkeep),
+        
+        .gain                           (reg_user)
+);
+```
+
+The above demonstrates that it is fairly simple to pass an RFNoC register to the HLS module. Using this and a UHD API application, we could control the gain value directly from a host computer as desired!
+
+# Case Study: AddSub RFNoC Block
 
 # References
 <a id="1">[1]</a>
