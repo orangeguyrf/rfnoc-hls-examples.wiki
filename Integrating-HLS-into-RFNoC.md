@@ -343,6 +343,7 @@ The above will synthesize to have the gain as an input (assume we only use it to
 The above demonstrates that it is fairly simple to pass an RFNoC register to the HLS module. Using this and a UHD API application, we could control the gain value directly from a host computer as desired!
 
 # Case Study: AddSub RFNoC Block
+UHD provides both the [HLS source code](#4) and the RFNoC [block implementation](#5) for the default addsub block.
 
 # References
 <a id="1">[1]</a>
