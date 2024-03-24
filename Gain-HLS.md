@@ -178,7 +178,9 @@ The data generated is displayed below, and shows that the sinusoid is "clipped" 
 If the HLS module works correctly, then we should see the same output data after running the testbench.
 
 ### Using Data in RFNoC Testbench
-Using the RFNoC-Matlab package, we can implement the testbench using simple steps. No logic should be in the SystemVerilog testbench, and it should be implemented with a combinaiton of reading and writing necessary registers, and sending/recieving packets. Refer to [Appendix C] for the full test case SystemVerilog implementation.
+Using the RFNoC-Matlab package, we can implement the testbench using simple steps. No logic should be in the SystemVerilog testbench, and it should be implemented with a combinaiton of reading and writing necessary registers, and sending/recieving packets. The results will be written to a file that can be used in MATLAB.
+
+Refer to [Appendix C] for the full test case SystemVerilog implementation.
 
 1. Declare IQPair stuctures, filepaths, and integer filedescriptors
 ```systemverilog
@@ -231,7 +233,43 @@ test.end_test();
 
 
 
-# Results
+## Test Results
+### AXIS Transaction
+Using the WFV, we can inspect the AXIS transaction that takes place in the HLS module. We need to confirm the READY, VALID, and LAST signal behavior, so if necessary optimizations to the HLS can be made. We look at the whole transaction first. Two things are evident: 
+1. The LAST signal is present on both the input and the output, which is good
+2. The II is greater than 1, which could pose a problem
+
+![8f58d28eb59208f807d02dae6297715c.png](./8f58d28eb59208f807d02dae6297715c.png)
+
+Zooming in on a single sample, we can see that the inStream_TREADY (the HLS module, as the consumer) is only ready every 6 clock cycles. The inStream_TDATA shifts accordingly, as a single sample in the 64 sample packet is transvered every clock cycle that TREADY and TVALID are both high. 
+
+![f9e460fb0eaa34ebfd8f6f83d63ba9a1.png](./f9e460fb0eaa34ebfd8f6f83d63ba9a1.png)
+
+Lets compare this simulated II of 6 to the Vitis HLS report:
+![df569352fd7d4357d9f69caddfbf143b.png](./df569352fd7d4357d9f69caddfbf143b.png)
+
+The II that was reported after synthesis is indeed 6 clock cycles. The latency is 5 cycles, once a sample is transfered every II=6 cycles, it will take 5 cycles to receive an output.
+
+Zooming into the TLAST section, we can see that the inStream_TLAST (RFNoC, as producer) is raised, and some cycles later, the outStream_TLAST is raised. We see that the HLS now always raises READY, and the RFNoC block READY is low, most likely because of the testbench framework.
+
+![cc8acbe87471724f0b5e549e94f41684.png](./cc8acbe87471724f0b5e549e94f41684.png)
+
+### Applying Gain
+Plotting the recieved samples in MATLAB shows that the gain is being applied correctly, and the saturation occurs as expected. There is no error between the expected output and the block output, and the signal clips:
+
+![f2ef1918d883fab082e00aa5f558cfb2.png](./f2ef1918d883fab082e00aa5f558cfb2.png)
+
+# Conclusion
+The purpose of this module was to demonstrate abstract integration of a custom HLS module into RFNoC, and test the module with MATLAB. Our design goals were
+1. All arithmetic is performed in the HLS module
+2. Applying gain correctly saturates the respective IQ sample, which is expected in an analogue amplifier
+3. The value of the gain can be set through the testbench
+4. The value of the gain can be a non-integer value
+
+The HLS module was shown to do all of the arithmetic, with no logic performed in either SystemVerilog or Verilog. The results section showed that there was no error between the expected and RFNoC outputs. The value of the gain was set in the testbench, as well as set by reading a dat file for further integration with MATLAB.
+
+The AXIS transaction results showed that there are optimizations to be made in the HLS. Since those would be purely implemented in the C++, they are not discussed here. However, it is easy to see how valuable using the Vivado Waveform Viewer is. We can confirm that the Vitis HLS report is correct, and also use this to see direct causation between a change in the HLS, to its effect at the clock cycle level.
+
 
 # References
 
