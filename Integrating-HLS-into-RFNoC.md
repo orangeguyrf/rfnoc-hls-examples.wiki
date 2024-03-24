@@ -343,7 +343,126 @@ The above will synthesize to have the gain as an input (assume we only use it to
 The above demonstrates that it is fairly simple to pass an RFNoC register to the HLS module. Using this and a UHD API application, we could control the gain value directly from a host computer as desired!
 
 # Case Study: AddSub RFNoC Block
-UHD provides both the [HLS source code](#4) and the RFNoC [block implementation](#5) for the default addsub block.
+UHD provides both the [HLS source code](#4) and the RFNoC [block implementation](#5) for the default addsub block. We review the implementation here, and take a look at how all the programming rules except for the register implementation are used in the addsub block.
+
+## Reviewing the C++ HLS Code
+Let us take a look at how each of the rules is used in the addsub source code.
+
+First, we see that rule 3 is implemented to address the incoming IQ samples. In this case the short int method for handing the 16-bit IQ samples is used instead of ap_fixed. The axis_cplx wraps 32-bit complex short int structure into the AXIS packet type:
+
+```cpp
+#include "ap_axi_sdata.h"
+#include "hls_stream.h"
+#include <complex>
+
+typedef std::complex<short int> axis_data;
+typedef hls::axis<axis_data, 0, 0, 0> axis_cplx;
+```
+Next, we see that rule 1 and 2 is implemented to create the AXIS interfaces required for passing data in and out of the module:
+```cpp
+void addsub_hls(
+    hls::stream<axis_cplx>& a,
+    hls::stream<axis_cplx>& b,
+    hls::stream<axis_cplx>& add,
+    hls::stream<axis_cplx>& sub)
+{
+    // Remove ap ctrl ports (ap_start, ap_ready, ap_idle, etc) since we only
+    // use the AXI-Stream ports.
+    #pragma HLS INTERFACE ap_ctrl_none port = return
+
+    // Set ports as AXI-Stream
+    #pragma HLS INTERFACE axis port = sub
+    #pragma HLS INTERFACE axis port = add
+    #pragma HLS INTERFACE axis port = a
+    #pragma HLS INTERFACE axis port = b
+```
+Rule 4 is implemented in the algorithm section. For both output streams (add and sub), the packet TLAST signal is propagated after the arithmetic is done. The addsub module represents a divergence from the cannonical form of the AXIS data handling. This section also demonstrates further that arithmetic on the complex short int data type is as expected, making it easy to deal with IQ samples:
+```cpp
+    // Read the next pair of AXI-stream inputs
+    axis_cplx a_trans, b_trans;
+    a.read(a_trans);
+    b.read(b_trans);
+
+    // Complex addition
+    axis_cplx add_trans;
+    add_trans.data = a_trans.data + b_trans.data;
+    add_trans.last = a_trans.last;
+    add.write(add_trans);
+
+    // Complex subtraction
+    axis_cplx sub_trans;
+    sub_trans.data = a_trans.data - b_trans.data;
+    sub_trans.last = a_trans.last;
+    sub.write(sub_trans);
+```
+
+## Reviewing the RFNoC Block
+The RFNoC block implementation matches the example in rule 5, where the integration of the HLS addsub module is simple with no additional user logic needed:
+
+```verilog
+      // Use the module generated through Vivado High-Level Synthesis (see
+      // addsub_hls.cpp).
+      addsub_hls addsub_hls_i (
+        .ap_clk     (axis_data_clk),
+        .ap_rst_n   (~axis_data_rst),
+        .a_TDATA    (m_in_a_payload_tdata),
+        .a_TVALID   (m_in_a_payload_tvalid),
+        .a_TREADY   (m_in_a_payload_tready),
+        .a_TLAST    (m_in_a_payload_tlast),
+        .b_TDATA    (m_in_b_payload_tdata),
+        .b_TVALID   (m_in_b_payload_tvalid),
+        .b_TREADY   (m_in_b_payload_tready),
+        .b_TLAST    (m_in_b_payload_tlast),
+        .add_TDATA  (s_add_payload_tdata),
+        .add_TVALID (s_add_payload_tvalid),
+        .add_TREADY (s_add_payload_tready),
+        .add_TLAST  (s_add_payload_tlast),
+        .sub_TDATA  (s_sub_payload_tdata),
+        .sub_TVALID (s_sub_payload_tvalid),
+        .sub_TREADY (s_sub_payload_tready),
+        .sub_TLAST  (s_sub_payload_tlast)
+      );
+```
+We can also see that there are two payloads data streams for the input and output. This can be implemented in a custom RFNoC block by first editing the block description YAML file and running the rfnoc_create_verilog.py tool. An example of adding additional input or output streams is shown below using the addsub channel names and adding them in the data section of the YAML:
+```yaml
+data:
+  fpga_iface: axis_pyld_ctxt
+  clk_domain: ce
+  inputs:
+    in_a:
+      num_ports: NUM_PORTS
+      item_width: 32
+      nipc: 1
+      context_fifo_depth: 2
+      payload_fifo_depth: 32
+      format: sc16
+      mdata_sig: ~
+    in_b:
+      num_ports: NUM_PORTS
+      item_width: 32
+      nipc: 1
+      context_fifo_depth: 2
+      payload_fifo_depth: 32
+      format: sc16
+      mdata_sig: ~
+  outputs:
+    add:
+      num_ports: NUM_PORTS
+      item_width: 32
+      nipc: 1
+      context_fifo_depth: 2
+      payload_fifo_depth: 32
+      format: sc16
+      mdata_sig: ~
+    sub:
+      num_ports: NUM_PORTS
+      item_width: 32
+      nipc: 1
+      context_fifo_depth: 2
+      payload_fifo_depth: 32
+      format: sc16
+      mdata_sig: ~
+```
 
 # References
 <a id="1">[1]</a>
