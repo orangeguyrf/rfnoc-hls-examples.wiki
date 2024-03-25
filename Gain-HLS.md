@@ -246,6 +246,7 @@ Zooming in on a single sample, we can see that the inStream_TREADY (the HLS modu
 ![f9e460fb0eaa34ebfd8f6f83d63ba9a1.png](./f9e460fb0eaa34ebfd8f6f83d63ba9a1.png)
 
 Lets compare this simulated II of 6 to the Vitis HLS report:
+
 ![df569352fd7d4357d9f69caddfbf143b.png](./df569352fd7d4357d9f69caddfbf143b.png)
 
 The II that was reported after synthesis is indeed 6 clock cycles. The latency is 5 cycles, once a sample is transfered every II=6 cycles, it will take 5 cycles to receive an output.
